@@ -1,6 +1,8 @@
 node_modules/
-# Run records, state and usage — local only. Real data never enters this repo.
-data/
+# Run records, state, usage and app databases — local only. Real data never
+# enters this repo. Anchored: a bare `data/` would also hide source folders.
+/data/
+/app/data/
 .env
 runner/hq.config.yaml
 *.log

@@ -6,7 +6,8 @@ export default tseslint.config(
   {
     ignores: [
       "**/node_modules/**",
-      "**/data/**",
+      "data/**",
+      "app/data/**",
       "coverage/**",
       "app/.next/**",
       "app/next-env.d.ts",
