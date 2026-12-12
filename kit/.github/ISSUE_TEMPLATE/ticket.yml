@@ -1,0 +1,40 @@
+name: Ticket
+description: A change you want, written for people — an agent will refine it into a plan.
+labels: ["ticket"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write it as you would explain it to a colleague. No technical detail
+        needed — the refiner agent reads the code and asks what it must know.
+        When you are done, a maintainer applies `agent:refine`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who has the problem, and what happens today?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What should be true when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Concrete cases — "when I do X, I expect Y".
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and out of scope
+      description: Deadlines, things that must not change, what this is not about.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["Low", "Medium", "High"]
+      default: 1

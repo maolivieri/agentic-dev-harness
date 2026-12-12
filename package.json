@@ -1,9 +1,12 @@
 {
   "name": "agentic-dev-harness",
+  "version": "0.1.0",
+  "description": "A kit that turns a repository into an agentic development workflow: ticket, refinement, implementation, review, human merge.",
   "private": true,
   "type": "module",
   "workspaces": [
-    "runner"
+    "runner",
+    "cli"
   ],
   "engines": {
     "node": ">=22"
@@ -12,12 +15,20 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
-    "hq": "npm run hq -w runner --"
+    "hq": "npm run hq -w runner --",
+    "init": "node cli/src/bin.mjs init"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "typescript-eslint": "^8.75.0"
-  }
+  },
+  "bin": {
+    "agentic-dev-harness": "cli/src/bin.mjs"
+  },
+  "files": [
+    "cli/src",
+    "kit"
+  ]
 }

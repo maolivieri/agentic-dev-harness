@@ -1,0 +1,78 @@
+# The workflow, step by step
+
+Every step that calls a model starts from something a human did: applying a
+label or opening a pull request. Labels are the gates; only people with write
+access can apply them.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor BA as Author (human)
+    actor M as Maintainer (human)
+    participant GH as GitHub
+    participant R as Refiner
+    participant I as Implementer
+    participant CI as CI
+    participant V as Reviewer
+
+    BA->>GH: Open issue from the Ticket template
+    M->>GH: Label agent:refine
+    GH->>R: agent-refine.yml
+    R->>GH: Comment: understanding, questions, criteria, plan
+    M->>GH: Answer in a comment
+    opt Still unclear
+        M->>GH: Label agent:refine again
+        GH->>R: New round, reads the answers
+    end
+    M->>GH: Label agent:implement
+    GH->>I: agent-implement.yml
+    I->>GH: Branch agent/issue-N-… + pull request "Closes #N"
+    GH->>CI: lint, typecheck, tests
+    GH->>V: agent-review.yml
+    V->>GH: Inline comments + summary (never approves)
+    M->>GH: Review, request changes or approve
+    M->>GH: Merge
+```
+
+## What each agent may do
+
+| | Refiner | Implementer | Reviewer |
+| --- | --- | --- | --- |
+| Starts on | label `agent:refine` | label `agent:implement` | PR opened, ready, or label `agent:review` |
+| Reads the repo | ✅ | ✅ | ✅ |
+| Edits files | ❌ | ✅ (not `.github/`, `.claude/`, the constitution) | ❌ |
+| Runs project commands | ❌ | ✅ allowlist (`npm run …`, tests) | ❌ |
+| Pushes | ❌ | ✅ its own branch, never force, never the default branch | ❌ |
+| Comments | issue | issue + opens the PR | PR (inline + summary) |
+| Approves / merges | ❌ | ❌ | ❌ |
+| GitHub token | `contents: read` | `contents: write` | `contents: read` |
+| Turn cap / timeout | 20 / 15 min | 80 / 45 min | 25 / 20 min |
+
+Three layers keep those limits, so no single one has to be perfect:
+
+1. **The prompt** — the role, the skill and `harness/constitution.md`.
+2. **The tool allowlist** — `--allowedTools` / `--disallowedTools` in each
+   reusable workflow, plus the repository's `.claude/settings.json`. Tests in
+   `cli/test/workflows.test.ts` fail if a change widens them.
+3. **GitHub itself** — the job's token permissions and branch protection on
+   the default branch (required CI + one human approval). Even an agent that
+   ignored its prompt could not merge.
+
+## Where the knowledge lives
+
+The agents start every run cold. What they know comes from files in the
+repository, which is why the kit is mostly documents:
+
+```mermaid
+flowchart LR
+    T[Ticket + comments] --> A((Agent run))
+    C[CLAUDE.md<br/>project contract] --> A
+    K[harness/constitution.md<br/>non-negotiables] --> A
+    D[harness/domain/<br/>glossary + rules] --> A
+    S[.claude/skills/<br/>procedures] --> A
+    A --> P[Pull request]
+    A --> ADR[harness/adr/<br/>decisions]
+    A --> MEM[harness/memory/<br/>lessons]
+    MEM -. next run .-> A
+    ADR -. next run .-> A
+```

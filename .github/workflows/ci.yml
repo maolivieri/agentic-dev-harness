@@ -60,3 +60,30 @@ jobs:
             if (e.job !== "hello" || e.status !== "ok") throw new Error(JSON.stringify(e));
             console.log(lines[0]);
           ' "${{ runner.temp }}/hq/usage.jsonl"
+
+  # Lints every workflow, then installs the kit into an empty repository twice:
+  # the second run must change nothing.
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: actionlint
+        run: |
+          bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
+          "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
+          sed 's#__HARNESS_REPO__#${{ github.repository }}#; s#__HARNESS_REF__#main#' \
+            kit/.github/workflows/agents.yml > "$RUNNER_TEMP/agents.yml"
+          "$RUNNER_TEMP/actionlint" "$RUNNER_TEMP/agents.yml"
+      - name: Install the kit into an empty repository
+        run: |
+          target="$RUNNER_TEMP/target"
+          mkdir -p "$target"
+          node cli/src/bin.mjs init "$target"
+          node cli/src/bin.mjs init "$target" | tee "$RUNNER_TEMP/second.txt"
+          if grep -Eq '^(created|patched|merged|overwritten) ' "$RUNNER_TEMP/second.txt"; then
+            echo "::error::second install changed files"; exit 1
+          fi
