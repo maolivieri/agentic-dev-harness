@@ -1,6 +1,6 @@
 node_modules/
 # Run records, state and usage — local only. Real data never enters this repo.
-data/
+/data/
 .env
 runner/hq.config.yaml
 *.log

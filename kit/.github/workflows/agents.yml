@@ -1,0 +1,64 @@
+# Agent workflows from agentic-dev-harness. Each job is a thin call into a
+# reusable workflow; the prompts, guardrails and tool allowlists live there.
+#
+# Needs, once per repository:
+#   - the Claude GitHub app installed (https://github.com/apps/claude), and
+#   - one secret: CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY.
+# Nothing here calls a model until a maintainer applies an `agent:*` label or
+# opens a pull request.
+name: agents
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+
+concurrency:
+  group: agents-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  refine:
+    if: github.event_name == 'issues' && github.event.label.name == 'agent:refine'
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    uses: __HARNESS_REPO__/.github/workflows/agent-refine.yml@__HARNESS_REF__
+    with:
+      issue: ${{ github.event.issue.number }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  implement:
+    if: github.event_name == 'issues' && github.event.label.name == 'agent:implement'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    uses: __HARNESS_REPO__/.github/workflows/agent-implement.yml@__HARNESS_REF__
+    with:
+      issue: ${{ github.event.issue.number }}
+      setup: npm ci
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  review:
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'agent:review')
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+    uses: __HARNESS_REPO__/.github/workflows/agent-review.yml@__HARNESS_REF__
+    with:
+      pr: ${{ github.event.pull_request.number }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
