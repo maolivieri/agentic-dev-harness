@@ -2,6 +2,11 @@
   "name": "agentic-dev-harness",
   "version": "0.1.0",
   "description": "A kit that turns a repository into an agentic development workflow: ticket, refinement, implementation, review, human merge.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maolivieri/agentic-dev-harness.git"
+  },
   "private": true,
   "type": "module",
   "workspaces": [

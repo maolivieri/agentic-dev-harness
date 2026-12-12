@@ -112,3 +112,7 @@ permission bypass.
 npm run example -w runner     # one job against the stub CLI → data/example/usage.jsonl
 HQ_WORKSPACE=runner/examples/workspace npm run hq -- run hello   # with Claude Code signed in
 ```
+
+## License
+
+[MIT](LICENSE)
