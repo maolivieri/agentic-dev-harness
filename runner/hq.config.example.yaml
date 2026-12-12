@@ -1,0 +1,69 @@
+# Example job catalog — every job here is fictitious.
+# Copy to runner/hq.config.yaml (gitignored) to define your own.
+#
+# A job runs exactly one of:
+#   command: /slash-command   → Claude Code headless (`claude -p`), usage recorded
+#   run: <shell>              → plain script, no model, no tokens
+# Without `schedule` or `watch` a job is manual: `npm run hq -- run <job>`.
+
+defaults:
+  model: claude-sonnet-5-5
+  permissionMode: acceptEdits   # default | acceptEdits | plan — never bypass
+  timeoutMinutes: 30
+  notify: []                    # email | telegram
+
+shortcuts:
+  - cmd: npm run hq -- run hello
+    what: smoke test — one model run, recorded in usage.jsonl
+  - cmd: npm run hq -- list
+    what: jobs and their last run
+
+jobs:
+  hello:
+    agent: greeter
+    command: /hello
+    timeoutMinutes: 5
+    description: Smoke test. Run with HQ_WORKSPACE=runner/examples/workspace.
+
+  docs-writer:
+    agent: docs-writer
+    command: /update-docs
+    schedule: "0 6 * * 1-5"
+    enabled: false
+    notifyWhen: alert
+    # Only wake the model when source changed since the previous commit.
+    precheck: git diff --quiet HEAD~1 -- src && exit 1 || exit 0
+    description: Keeps docs/ in step with src/ on weekdays.
+
+  triage-bot:
+    agent: triage-bot
+    command: /triage-issues
+    schedule: "0 */4 * * *"
+    enabled: false
+    model: claude-haiku-5-5
+    permissionMode: plan
+    notify: [telegram]
+    description: Labels new issues and asks for missing details. Read-only.
+
+  billing-sync:
+    agent: billing-sync
+    run: 'echo "billing-sync: 3 invoices imported (example)"'
+    schedule: "30 2 * * *"
+    enabled: false
+    notifyAfter: "08:30"
+    description: Shell job — no model. Shows notifyAfter holding a night run's message.
+
+  healthcheck:
+    agent: runner
+    run: cd "$HQ_RUNNER_ROOT" && npx tsx src/healthcheck.ts
+    schedule: "0 9 * * *"
+    enabled: false
+    notifyWhen: alert
+    description: Alerts when a scheduled job is stale or failing. No model.
+
+  token-report:
+    agent: runner
+    run: cd "$HQ_RUNNER_ROOT" && npx tsx src/token-report.ts
+    schedule: "0 9 * * 1"
+    enabled: false
+    description: Weekly tokens and cost by job, persona and model. No model.

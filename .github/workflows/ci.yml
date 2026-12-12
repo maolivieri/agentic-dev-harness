@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  # The runner's full path — config → spawn → JSON envelope → run record →
+  # usage.jsonl — against a stub CLI. No model is called and no key is used.
+  example-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the example job with the stub CLI
+        env:
+          HQ_CLAUDE_BIN: ${{ github.workspace }}/runner/test/fixtures/fake-claude.mjs
+          HQ_WORKSPACE: ${{ github.workspace }}/runner/examples/workspace
+          HQ_DATA_DIR: ${{ runner.temp }}/hq
+        run: npm run hq -- run hello
+      - name: Check usage.jsonl
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const lines = fs.readFileSync(process.argv[1], "utf8").trim().split("\n");
+            if (lines.length !== 1) throw new Error(`expected 1 line, got ${lines.length}`);
+            const e = JSON.parse(lines[0]);
+            for (const k of ["ts","job","agent","trigger","status","models","numTurns","durationSec",
+                             "inputTokens","outputTokens","cacheCreationTokens","cacheReadTokens",
+                             "totalTokens","costUsd"]) {
+              if (!(k in e)) throw new Error(`missing key: ${k}`);
+            }
+            if (e.job !== "hello" || e.status !== "ok") throw new Error(JSON.stringify(e));
+            console.log(lines[0]);
+          ' "${{ runner.temp }}/hq/usage.jsonl"

@@ -1,0 +1,28 @@
+{
+  "name": "@agentic-dev-harness/runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs Claude Code agents headless on demand, on a schedule or on file changes, and records each run's tokens and cost.",
+  "scripts": {
+    "hq": "tsx src/cli.ts",
+    "daemon": "tsx src/daemon.ts",
+    "example": "HQ_CLAUDE_BIN=./test/fixtures/fake-claude.mjs HQ_WORKSPACE=./examples/workspace HQ_DATA_DIR=../data/example tsx src/cli.ts run hello",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1",
+    "marked": "^18.4.1",
+    "node-cron": "^4.6.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

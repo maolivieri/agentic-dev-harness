@@ -1,0 +1,23 @@
+{
+  "name": "agentic-dev-harness",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "runner"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test --workspaces",
+    "hq": "npm run hq -w runner --"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.75.0"
+  }
+}
