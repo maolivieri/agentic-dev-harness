@@ -6,3 +6,8 @@ runner/hq.config.yaml
 *.log
 .DS_Store
 coverage/
+app/.next/
+app/next-env.d.ts
+app/test-results/
+app/playwright-report/
+*.tsbuildinfo

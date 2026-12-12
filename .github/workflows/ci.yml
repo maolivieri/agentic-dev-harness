@@ -27,6 +27,22 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # The app as a leader uses it: production build + browser test.
+  app-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npm run e2e -w app -- --trace off
+
   # The runner's full path — config → spawn → JSON envelope → run record →
   # usage.jsonl — against a stub CLI. No model is called and no key is used.
   example-job:

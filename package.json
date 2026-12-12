@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "runner"
+    "runner",
+    "app"
   ],
   "engines": {
     "node": ">=22"
@@ -12,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
-    "hq": "npm run hq -w runner --"
+    "hq": "npm run hq -w runner --",
+    "build": "npm run build -w app"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
