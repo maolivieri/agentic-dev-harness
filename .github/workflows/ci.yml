@@ -47,6 +47,7 @@ jobs:
         run: npm run hq -- run hello
       - name: Check usage.jsonl
         run: |
+          # shellcheck disable=SC2016  # the single quotes hold JavaScript, not shell
           node -e '
             const fs = require("node:fs");
             const lines = fs.readFileSync(process.argv[1], "utf8").trim().split("\n");
