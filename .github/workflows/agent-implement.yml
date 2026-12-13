@@ -72,7 +72,8 @@ jobs:
         if: inputs.setup != ''
         run: ${{ inputs.setup }}
 
-      - uses: anthropics/claude-code-action@v1
+      - id: claude
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN == '' && secrets.ANTHROPIC_API_KEY || '' }}
@@ -93,6 +94,41 @@ jobs:
             ${{ inputs.model != '' && format('--model {0}', inputs.model) || '' }}
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git checkout -b:*),Bash(git switch -c:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),${{ inputs.allowed_tools }}"
             --disallowedTools "Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(git reset --hard:*),Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh api:*),Bash(gh repo:*),Bash(gh secret:*),Edit(.github/**),Write(.github/**),Edit(.claude/**),Write(.claude/**),Edit(harness/constitution.md)"
+
+      # In automation mode the agent's last message goes nowhere. When no pull
+      # request came out of the run, put it on the ticket so a human sees why.
+      - name: Report back when no pull request was opened
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          opened=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName \
+            --jq "[.[] | select(.headRefName | startswith(\"agent/issue-${ISSUE}-\"))] | length")
+          denials=$(jq -r '[.[] | select(.type == "result")][-1].permission_denials // []
+            | map("- `" + .tool_name + "`: `" + ((.tool_input.command // .tool_input.file_path // (.tool_input | tostring)) | .[0:200]) + "`")
+            | join("\n")' "$EXECUTION_FILE")
+          echo "Permission denials:"; echo "${denials:-none}"
+          if [ "$opened" != "0" ]; then exit 0; fi
+          last=$(jq -r '[.[] | select(.type == "result")][-1].result // "(no final message)"' "$EXECUTION_FILE" | head -c 6000)
+          {
+            echo "### The implementer stopped without opening a pull request"
+            echo
+            echo "**Its last message:**"
+            echo
+            printf '%s\n' "$last" | sed 's/^/> /'
+            if [ -n "$denials" ]; then
+              echo
+              echo "**Commands it was not allowed to run:**"
+              echo
+              printf '%s\n' "$denials"
+            fi
+            echo
+            echo "[Run log]($RUN_URL) · answer here and apply \`agent:implement\` again to retry."
+          } > "$RUNNER_TEMP/report.md"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
 
       - name: Remove the trigger label
         if: always()

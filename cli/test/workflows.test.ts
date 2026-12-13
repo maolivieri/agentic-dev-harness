@@ -84,6 +84,14 @@ describe("agent-refine readiness", () => {
 
 describe("agent-implement", () => {
   const { wf } = load("agent-implement");
+
+  it("reports back on the ticket when no pull request was opened", () => {
+    const steps = Object.values(wf.jobs)[0].steps as (Step & { name?: string; if?: string })[];
+    const report = steps.find((s) => s.name === "Report back when no pull request was opened");
+    expect(report?.if).toContain("always()");
+    expect(report?.run).toContain("permission_denials");
+    expect(report?.run).toContain("gh issue comment");
+  });
   const args = actionStep(wf).with!.claude_args;
 
   it("uses acceptEdits, not a wider mode", () => {
