@@ -84,6 +84,15 @@ jobs:
             --json-schema '{"type":"object","properties":{"ready":{"type":"boolean"}},"required":["ready"]}'
             --disallowedTools "Edit,Write,Bash(gh issue edit:*),Bash(gh pr merge:*),Bash(gh pr review:*),Bash(gh api:*),Bash(git push:*)"
 
+      - name: Log permission denials
+        if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          jq -r '[.[] | select(.type == "result")][-1] | "turns: \(.num_turns)  denials: \(.permission_denials // [] | length)",
+            (.permission_denials // [] | .[] | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // (.tool_input | tostring))[0:200])")' \
+            "$EXECUTION_FILE" || true
+
       - name: Remove the trigger label
         if: always()
         env:
