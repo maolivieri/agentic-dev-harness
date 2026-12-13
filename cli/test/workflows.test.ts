@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const WORKFLOWS = ["agent-refine", "agent-implement", "agent-review"];
+const WORKFLOWS = ["agent-refine", "agent-implement", "agent-review", "agent-fix"];
 
 type Step = { uses?: string; with?: Record<string, string>; run?: string };
 type Workflow = {
@@ -112,6 +112,21 @@ describe("agent-implement", () => {
   });
 });
 
+describe("agent-fix", () => {
+  const { text, wf } = load("agent-fix");
+  const args = actionStep(wf).with!.claude_args;
+
+  it("refuses any branch that is not an agent branch", () => {
+    expect(text).toMatch(/case "\$BRANCH" in\s+agent\/\*\) ;;/);
+  });
+
+  it("cannot force-push, rebase or edit CI and agent config", () => {
+    for (const rule of ["Bash(git push --force:*)", "Bash(git rebase:*)", "Bash(git reset --hard:*)", "Edit(.github/**)", "Edit(.claude/**)"]) {
+      expect(args).toContain(rule);
+    }
+  });
+});
+
 describe("kit caller workflow", () => {
   const text = fs.readFileSync(path.join(ROOT, "kit", ".github", "workflows", "agents.yml"), "utf8");
   const wf = parse(text) as { on: Record<string, unknown>; jobs: Record<string, { if: string; uses: string }> };
@@ -123,6 +138,9 @@ describe("kit caller workflow", () => {
     }
     expect(wf.jobs.refine.if).toContain("'agent:refine'");
     expect(wf.jobs.implement.if).toContain("'agent:implement'");
+    expect(wf.jobs.fix.if).toContain("'agent:fix'");
+    expect(wf.jobs.fix.if).toContain("startsWith(github.event.pull_request.head.ref, 'agent/')");
+    expect(wf.jobs.fix.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
   });
 
   it("only skips the human gate when autonomy allows it and the refiner said ready", () => {

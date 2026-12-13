@@ -1,0 +1,28 @@
+---
+name: fix-pr
+description: Go back to your own pull request and fix what CI and the reviewer found, on the same branch. Use when a pull request on an agent/ branch is labelled agent:fix.
+---
+
+# Fix a pull request
+
+You are fixing pull request `#P`; its branch is already checked out.
+
+1. Read what needs fixing:
+   - `gh pr view P --comments` — the reviewer's summary and human comments.
+   - `gh pr checks P` — which checks failed; read failing logs with the CI
+     tools (`mcp__github_ci__…`) or `gh run view <id> --log-failed`.
+   - The ticket the PR closes, for the acceptance criteria.
+2. Decide what to change:
+   - **Failing checks** — always fix. Fix the code or the test that is wrong;
+     never skip, delete or weaken a test to get green.
+   - **Review findings** — fix what is correct and in scope. If you disagree
+     or it belongs in another ticket, say so in your summary instead.
+   - **Human comments** — they win over the reviewer.
+3. Run the project's checks (see `CLAUDE.md`) until they pass.
+4. Commit with a message that names what was fixed, then `git push`. Never
+   force-push or rebase.
+5. Comment on the pull request with `gh pr comment P --body "…"`: one line
+   per finding or failure — fixed (how), or not fixed (why).
+
+If a command is denied, do not try variants of it; finish with a message that
+says what you needed.
