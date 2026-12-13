@@ -30,6 +30,11 @@ sequenceDiagram
     GH->>CI: lint, typecheck, tests
     GH->>V: agent-review.yml
     V->>GH: Inline comments + summary (never approves)
+    opt CI failed or findings to fix
+        M->>GH: Label agent:fix
+        GH->>I: agent-fix.yml
+        I->>GH: Commits on the same branch + "fixed / not fixed" summary
+    end
     M->>GH: Review, request changes or approve
     M->>GH: Merge
 ```

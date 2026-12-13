@@ -93,6 +93,7 @@ Next steps:
        gh label create agent:refine    --color 1d76db
        gh label create agent:implement --color 5319e7
        gh label create agent:review    --color 0e8a16
+       gh label create agent:fix       --color d93f0b
        gh label create ticket          --color c5def5   # the ticket template applies it
   3. Install the Claude GitHub app on the repository and add one secret:
      CLAUDE_CODE_OAUTH_TOKEN (from \`claude setup-token\`) or ANTHROPIC_API_KEY.

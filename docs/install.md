@@ -55,6 +55,7 @@ repository variable `HARNESS_AUTONOMY`.
    gh label create agent:refine    --color 1d76db
    gh label create agent:implement --color 5319e7
    gh label create agent:review    --color 0e8a16
+   gh label create agent:fix       --color d93f0b
    gh label create ticket          --color c5def5   # applied by the ticket template
    ```
 

@@ -31,6 +31,7 @@ flowchart LR
     I -- pull request --> V
     CI --> M
     V --> M
+    M -. "label agent:fix" .-> I
 ```
 
 Every step that costs a model call starts from a human action — a label, a
@@ -49,7 +50,7 @@ your-repo/
 ├── .claude/
 │   ├── settings.json             what agents may run (merged with yours)
 │   ├── agents/                   refiner · implementer · reviewer
-│   └── skills/                   refine-ticket · implement-ticket · review-pr · write-adr
+│   └── skills/                   refine-ticket · implement-ticket · fix-pr · review-pr · write-adr
 ├── harness/
 │   ├── HARNESS.md                operating manual: flow, labels, roles
 │   ├── constitution.md           non-negotiable rules
@@ -89,7 +90,7 @@ Each limit is enforced in more than one place:
 | --- | --- |
 | `kit/` | The files the installer copies |
 | `cli/` | `agentic-dev-harness init` — no dependencies, idempotent, never clobbers |
-| `.github/workflows/agent-*.yml` | Reusable workflows the installed `agents.yml` calls |
+| `.github/workflows/agent-*.yml` | Reusable workflows the installed `agents.yml` calls: refine, implement, fix, review |
 | `runner/` | Runs Claude Code agents headless — on demand, on a schedule or on file changes — and records every run's tokens and cost in `usage.jsonl` |
 
 ```bash

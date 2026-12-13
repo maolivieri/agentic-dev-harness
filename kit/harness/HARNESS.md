@@ -19,6 +19,7 @@ step that costs a model call starts from one of them.
 | `agent:refine`    | human      | The **refiner** reads the ticket and the code, then comments: its understanding, numbered questions, acceptance criteria, a plan. It writes no code. |
 | `agent:implement` | human      | The **implementer** opens a branch and a pull request with tests that closes the ticket. |
 | `agent:review`    | human      | The **reviewer** comments on a pull request again (it also runs when a PR is opened). |
+| `agent:fix`       | human      | On an agent's pull request: the **implementer** fixes what CI and the reviewer found, on the same branch, and says what it fixed or why not. |
 
 The workflow removes the label when the run ends, so applying it again starts
 a new round. When the refiner leaves questions open, the issue gets
@@ -42,7 +43,7 @@ How much a human gates **before** the pull request. Set at install
 | ----------- | -------------------------------------- | -------------------------- |
 | Author      | human (writes the ticket like a BA)    | —                          |
 | Refiner     | agent, [`refiner`](../.claude/agents/refiner.md)         | `refine-ticket`            |
-| Implementer | agent, [`implementer`](../.claude/agents/implementer.md) | `implement-ticket`, `write-adr` |
+| Implementer | agent, [`implementer`](../.claude/agents/implementer.md) | `implement-ticket`, `fix-pr`, `write-adr` |
 | Reviewer    | agent, [`reviewer`](../.claude/agents/reviewer.md)       | `review-pr`                |
 | Maintainer  | human (answers, reviews, merges)       | —                          |
 

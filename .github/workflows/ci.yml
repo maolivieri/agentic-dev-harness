@@ -75,7 +75,8 @@ jobs:
       - name: actionlint
         run: |
           bash <(curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 "$RUNNER_TEMP"
-          "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
+          # actionlint's bundled list of claude-code-action inputs predates restrict_untrusted_prs.
+          "$RUNNER_TEMP/actionlint" -ignore 'input "restrict_untrusted_prs" is not defined' .github/workflows/*.yml
           sed 's#__HARNESS_REPO__#${{ github.repository }}#; s#__HARNESS_REF__#main#' \
             kit/.github/workflows/agents.yml > "$RUNNER_TEMP/agents.yml"
           "$RUNNER_TEMP/actionlint" "$RUNNER_TEMP/agents.yml"
