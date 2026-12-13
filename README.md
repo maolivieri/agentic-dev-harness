@@ -33,8 +33,12 @@ flowchart LR
     V --> M
 ```
 
-Every step that costs a model call starts from a human action — a label or a
-pull request — and only a human can merge. See [docs/workflow.md](docs/workflow.md)
+Every step that costs a model call starts from a human action — a label, a
+reply, a ticket or a pull request — and only a human can merge. How many
+human steps come before the pull request is a setting: **`gated`** (label to
+refine, label to implement), **`auto`** (label to refine; a ready ticket is
+built at once) or **`full`** (opening a ticket starts everything; you only
+answer questions and merge). See [docs/workflow.md](docs/workflow.md)
 for the full sequence and what each agent may and may not do.
 
 ## What gets installed
@@ -61,7 +65,7 @@ your-repo/
 ```
 
 ```bash
-npx github:maolivieri/agentic-dev-harness init        # in your repository
+npx github:maolivieri/agentic-dev-harness init        # in your repository; asks gated / auto / full
 ```
 
 [docs/install.md](docs/install.md) covers the one-time GitHub setup: the

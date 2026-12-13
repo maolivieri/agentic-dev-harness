@@ -33,6 +33,10 @@ You are refining issue `#N`. You write **no code** and change **no files**.
 
 4. If nothing needs answering, say so under Questions ("None — ready for
    `agent:implement`").
+5. Report `ready: true` only when there is no open question and the
+   acceptance criteria can be built without guessing. In the `auto` and
+   `full` autonomy levels that starts implementation with no human in
+   between, so when in doubt, ask.
 
 Keep it short: a maintainer should answer it from a phone in two minutes.
 Write in the language the ticket was written in.

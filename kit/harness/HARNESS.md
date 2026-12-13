@@ -21,7 +21,20 @@ step that costs a model call starts from one of them.
 | `agent:review`    | human      | The **reviewer** comments on a pull request again (it also runs when a PR is opened). |
 
 The workflow removes the label when the run ends, so applying it again starts
-a new round — after answering the refiner's questions, for example.
+a new round. When the refiner leaves questions open, the issue gets
+`agent:needs-answers`.
+
+## Autonomy
+
+How much a human gates **before** the pull request. Set at install
+(`--autonomy`), changed any time with the repository variable
+`HARNESS_AUTONOMY`. Merging is always human, in every level.
+
+| Level   | Refinement starts when…                       | A maintainer's reply to the questions… | Implementation starts when…                  |
+| ------- | --------------------------------------------- | -------------------------------------- | -------------------------------------------- |
+| `gated` | a maintainer applies `agent:refine`           | does nothing until `agent:refine` again | a maintainer applies `agent:implement`       |
+| `auto`  | a maintainer applies `agent:refine`           | starts a new round                     | the refiner reports the ticket ready, or `agent:implement` |
+| `full`  | a ticket is opened (by someone with write access) | starts a new round                 | the refiner reports the ticket ready, or `agent:implement` |
 
 ## Roles
 

@@ -34,6 +34,34 @@ sequenceDiagram
     M->>GH: Merge
 ```
 
+## Autonomy levels
+
+The diagram above is `gated`, the default. Two other levels take the human
+out of the middle — never out of the end:
+
+```mermaid
+flowchart LR
+    O[Ticket opened] -->|full| R
+    L[agent:refine] -->|gated, auto, full| R[Refiner]
+    R -->|questions| Q[agent:needs-answers]
+    Q -->|maintainer replies<br/>auto, full| R
+    Q -->|maintainer re-labels<br/>gated| R
+    R -->|ready<br/>auto, full| I[Implementer]
+    H[agent:implement] --> I
+    I --> PR[Pull request] --> M[Human review & merge]
+```
+
+| Level | Human steps before the PR |
+| --- | --- |
+| `gated` | apply `agent:refine`, answer, apply `agent:implement` |
+| `auto` | apply `agent:refine`, answer questions if there are any |
+| `full` | answer questions if there are any |
+
+Set it at install (`init --autonomy auto`) or change it later without a
+commit: `gh variable set HARNESS_AUTONOMY --body full`. "Ready" comes from a
+schema-validated answer the refiner returns (`--json-schema`), not from
+parsing its comment.
+
 ## What each agent may do
 
 | | Refiner | Implementer | Reviewer |

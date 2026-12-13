@@ -26,6 +26,11 @@ The installer never clobbers your work:
 
 Running it twice changes nothing.
 
+In a terminal it asks how autonomous the agents should be (`gated`, `auto` or
+`full` — see [workflow.md](workflow.md#autonomy-levels)); pass
+`--autonomy <level>` to skip the question. Change it later with the
+repository variable `HARNESS_AUTONOMY`.
+
 ## 2. Make it yours
 
 - **`CLAUDE.md`** — what the project is, the layout, and the exact commands an
@@ -50,6 +55,7 @@ Running it twice changes nothing.
    gh label create agent:refine    --color 1d76db
    gh label create agent:implement --color 5319e7
    gh label create agent:review    --color 0e8a16
+   gh label create ticket          --color c5def5   # applied by the ticket template
    ```
 
 4. Protect the default branch: require the CI checks and one approving

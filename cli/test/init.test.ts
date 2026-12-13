@@ -129,3 +129,22 @@ describe("mergeSettings", () => {
     expect(() => mergeSettings("{nope", "{}")).toThrow(/not valid JSON/);
   });
 });
+
+describe("autonomy", () => {
+  it("renders the chosen level as the default in the caller workflow", () => {
+    init({ target, autonomy: "full" });
+    const text = read(".github/workflows/agents.yml");
+    expect(text).not.toContain("__AUTONOMY__");
+    expect(text).toContain("(vars.HARNESS_AUTONOMY || 'full')");
+  });
+
+  it("defaults to gated", () => {
+    init({ target });
+    expect(read(".github/workflows/agents.yml")).toContain("(vars.HARNESS_AUTONOMY || 'gated')");
+  });
+
+  it("rejects an unknown level before writing anything", () => {
+    expect(() => init({ target, autonomy: "yolo" })).toThrow(/autonomy must be one of/);
+    expect(fs.readdirSync(target)).toEqual([]);
+  });
+});
