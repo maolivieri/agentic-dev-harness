@@ -4,13 +4,23 @@
 # Needs, once per repository:
 #   - the Claude GitHub app installed (https://github.com/apps/claude), and
 #   - one secret: CLAUDE_CODE_OAUTH_TOKEN (`claude setup-token`) or ANTHROPIC_API_KEY.
-# Nothing here calls a model until a maintainer applies an `agent:*` label or
-# opens a pull request.
+#
+# Autonomy — how much a human gates before the pull request. Set at install;
+# override any time with the repository variable HARNESS_AUTONOMY.
+#   gated  a maintainer applies agent:refine, answers, then applies agent:implement
+#   auto   a maintainer applies agent:refine; replying to the refiner's
+#          questions starts a new round; a ticket with no open questions goes
+#          straight to implementation
+#   full   like auto, and opening a ticket (by someone with write access)
+#          starts refinement by itself
+# In every level a human answers open questions, reviews and merges.
 name: agents
 
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
   pull_request:
     types: [opened, ready_for_review, labeled]
 
@@ -20,7 +30,17 @@ concurrency:
 
 jobs:
   refine:
-    if: github.event_name == 'issues' && github.event.label.name == 'agent:refine'
+    if: >-
+      (github.event_name == 'issues' && github.event.action == 'labeled' &&
+       github.event.label.name == 'agent:refine') ||
+      (github.event_name == 'issues' && github.event.action == 'opened' &&
+       contains(github.event.issue.labels.*.name, 'ticket') &&
+       (vars.HARNESS_AUTONOMY || '__AUTONOMY__') == 'full') ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+       contains(github.event.issue.labels.*.name, 'agent:needs-answers') &&
+       github.event.comment.user.type != 'Bot' &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+       (vars.HARNESS_AUTONOMY || '__AUTONOMY__') != 'gated')
     permissions:
       contents: read
       issues: write
@@ -33,7 +53,26 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
   implement:
-    if: github.event_name == 'issues' && github.event.label.name == 'agent:implement'
+    if: >-
+      github.event_name == 'issues' && github.event.action == 'labeled' &&
+      github.event.label.name == 'agent:implement'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    uses: __HARNESS_REPO__/.github/workflows/agent-implement.yml@__HARNESS_REF__
+    with:
+      issue: ${{ github.event.issue.number }}
+      setup: npm ci
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  # auto / full: the refiner said the ticket is ready, so build it now.
+  implement-after-refine:
+    needs: refine
+    if: needs.refine.outputs.ready == 'true' && (vars.HARNESS_AUTONOMY || '__AUTONOMY__') != 'gated'
     permissions:
       contents: write
       issues: write

@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 export const KIT_DIR = fileURLToPath(new URL("../../kit/", import.meta.url));
 export const DEFAULT_REPO = "maolivieri/agentic-dev-harness";
 export const DEFAULT_REF = "v1";
+/** How much a human gates before the pull request. Merging is always human. */
+export const AUTONOMY_LEVELS = /** @type {const} */ (["gated", "auto", "full"]);
+export const DEFAULT_AUTONOMY = "gated";
 
 const CLAUDE_IMPORT = "@harness/HARNESS.md";
 const SETTINGS = path.join(".claude", "settings.json");
@@ -29,6 +32,7 @@ export const SEED_FILES = new Set([
  *   dryRun?: boolean,
  *   repo?: string,
  *   ref?: string,
+ *   autonomy?: string,
  *   kitDir?: string,
  * }} InitOptions
  */
@@ -51,10 +55,13 @@ export function listFiles(dir, base = dir) {
 
 /**
  * @param {string} text
- * @param {{ repo: string, ref: string }} vars
+ * @param {{ repo: string, ref: string, autonomy: string }} vars
  */
-export function render(text, { repo, ref }) {
-  return text.replaceAll("__HARNESS_REPO__", repo).replaceAll("__HARNESS_REF__", ref);
+export function render(text, { repo, ref, autonomy }) {
+  return text
+    .replaceAll("__HARNESS_REPO__", repo)
+    .replaceAll("__HARNESS_REF__", ref)
+    .replaceAll("__AUTONOMY__", autonomy);
 }
 
 /**
@@ -110,8 +117,12 @@ export function init(options) {
     dryRun = false,
     repo = DEFAULT_REPO,
     ref = DEFAULT_REF,
+    autonomy = DEFAULT_AUTONOMY,
     kitDir = KIT_DIR,
   } = options;
+  if (!(/** @type {readonly string[]} */ (AUTONOMY_LEVELS)).includes(autonomy)) {
+    throw new Error(`autonomy must be one of ${AUTONOMY_LEVELS.join(", ")}; got "${autonomy}"`);
+  }
   if (!fs.existsSync(target) || !fs.statSync(target).isDirectory()) {
     throw new Error(`target is not a directory: ${target}`);
   }
@@ -128,7 +139,7 @@ export function init(options) {
 
   for (const rel of listFiles(kitDir)) {
     let content = fs.readFileSync(path.join(kitDir, rel), "utf8");
-    if (rel === CALLER_WORKFLOW) content = render(content, { repo, ref });
+    if (rel === CALLER_WORKFLOW) content = render(content, { repo, ref, autonomy });
     const dest = path.join(target, rel);
 
     if (!fs.existsSync(dest)) {

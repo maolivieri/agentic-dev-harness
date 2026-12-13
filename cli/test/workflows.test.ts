@@ -71,6 +71,17 @@ describe("read-only agents", () => {
   });
 });
 
+describe("agent-refine readiness", () => {
+  const { wf } = load("agent-refine");
+  it("returns ready only from the agent's schema-validated answer", () => {
+    const step = actionStep(wf);
+    expect(step.with!.claude_args).toContain("--json-schema");
+    const job = Object.values(wf.jobs)[0] as unknown as { outputs: Record<string, string> };
+    expect(job.outputs.ready).toContain("steps.claude.outputs.structured_output");
+    expect(job.outputs.ready).toContain("== true");
+  });
+});
+
 describe("agent-implement", () => {
   const { wf } = load("agent-implement");
   const args = actionStep(wf).with!.claude_args;
@@ -98,12 +109,34 @@ describe("kit caller workflow", () => {
   const wf = parse(text) as { on: Record<string, unknown>; jobs: Record<string, { if: string; uses: string }> };
 
   it("calls each reusable workflow and only on label or pull request events", () => {
-    expect(Object.keys(wf.on).sort()).toEqual(["issues", "pull_request"]);
+    expect(Object.keys(wf.on).sort()).toEqual(["issue_comment", "issues", "pull_request"]);
     for (const name of ["refine", "implement", "review"]) {
       expect(wf.jobs[name].uses).toBe(`__HARNESS_REPO__/.github/workflows/agent-${name}.yml@__HARNESS_REF__`);
     }
     expect(wf.jobs.refine.if).toContain("'agent:refine'");
     expect(wf.jobs.implement.if).toContain("'agent:implement'");
+  });
+
+  it("only skips the human gate when autonomy allows it and the refiner said ready", () => {
+    const job = wf.jobs["implement-after-refine"] as { if: string; uses: string; needs: string };
+    expect(job.needs).toBe("refine");
+    expect(job.uses).toBe("__HARNESS_REPO__/.github/workflows/agent-implement.yml@__HARNESS_REF__");
+    expect(job.if).toContain("needs.refine.outputs.ready == 'true'");
+    expect(job.if).toContain("!= 'gated'");
+    // Auto-start on a new ticket only in full autonomy.
+    expect(wf.jobs.refine.if).toMatch(/'opened'[\s\S]*== 'full'/);
+  });
+
+  it("re-refines on a reply only from a maintainer, never a bot, never in gated", () => {
+    const cond = wf.jobs.refine.if;
+    expect(cond).toContain("'agent:needs-answers'");
+    expect(cond).toContain("github.event.comment.user.type != 'Bot'");
+    expect(cond).toContain('["OWNER","MEMBER","COLLABORATOR"]');
+    expect(cond).toMatch(/issue_comment[\s\S]*!= 'gated'/);
+  });
+
+  it("has no job that merges or approves", () => {
+    expect(text).not.toMatch(/gh pr merge|gh pr review|auto_merge/);
   });
 
   it("passes only the two model credentials", () => {
