@@ -7,6 +7,9 @@ description: Go back to your own pull request and fix what CI and the reviewer f
 
 You are fixing pull request `#P`; its branch is already checked out.
 
+0. The prompt already tells you which required checks failed (the workflow
+   waited for them to finish) and whether the base branch was merged into
+   yours. If it was merged, keep that merge commit and push it.
 1. Read what needs fixing:
    - `gh pr view P --comments` — the reviewer's summary and human comments.
    - `gh pr checks P` — which checks failed; read failing logs with the CI

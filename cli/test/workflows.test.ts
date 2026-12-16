@@ -54,6 +54,11 @@ describe.each(WORKFLOWS)("%s", (name) => {
     expect(args).toMatch(/--max-turns \$\{\{ inputs\.max_turns \}\}/);
   });
 
+  it("reports turns and cost in the job summary", () => {
+    expect(text).toContain("GITHUB_STEP_SUMMARY");
+    expect(text).toContain("total_cost_usd");
+  });
+
   it("accepts a subscription token or an API key", () => {
     expect(step.with!.claude_code_oauth_token).toContain("secrets.CLAUDE_CODE_OAUTH_TOKEN");
     expect(step.with!.anthropic_api_key).toContain("secrets.ANTHROPIC_API_KEY");
@@ -116,6 +121,22 @@ describe("agent-fix", () => {
   const { text, wf } = load("agent-fix");
   const args = actionStep(wf).with!.claude_args;
 
+  it("waits for the required checks and hands the agent what failed", () => {
+    const steps = Object.values(wf.jobs)[0].steps as (Step & { id?: string })[];
+    const checks = steps.find((s) => s.id === "checks")!;
+    expect(checks.run).toContain("gh pr checks");
+    expect(checks.run).toContain("--required --watch");
+    expect(actionStep(wf).with!.prompt).toContain("${{ steps.checks.outputs.summary }}");
+  });
+
+  it("merges the base branch in, and never resolves a conflict itself", () => {
+    const steps = Object.values(wf.jobs)[0].steps as (Step & { id?: string })[];
+    const sync = steps.find((s) => s.id === "sync")!;
+    expect(sync.run).toContain("git merge --no-edit");
+    expect(sync.run).toContain("git merge --abort");
+    expect(actionStep(wf).with!.prompt).toContain("${{ steps.sync.outputs.status }}");
+  });
+
   it("refuses any branch that is not an agent branch", () => {
     expect(text).toMatch(/case "\$BRANCH" in\s+agent\/\*\) ;;/);
   });
@@ -159,6 +180,13 @@ describe("kit caller workflow", () => {
     expect(cond).toContain("github.event.comment.user.type != 'Bot'");
     expect(cond).toContain('["OWNER","MEMBER","COLLABORATOR"]');
     expect(cond).toMatch(/issue_comment[\s\S]*!= 'gated'/);
+  });
+
+  it("takes the implementer's turn cap from a repository variable, not a file edit", () => {
+    for (const job of ["implement", "implement-after-refine", "fix"]) {
+      const w = (wf.jobs[job] as unknown as { with: Record<string, unknown> }).with;
+      expect(w.max_turns).toBe("${{ fromJSON(vars.HARNESS_IMPLEMENT_MAX_TURNS || '150') }}");
+    }
   });
 
   it("has no job that merges or approves", () => {
