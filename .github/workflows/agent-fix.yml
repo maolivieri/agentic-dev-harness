@@ -26,6 +26,10 @@ on:
         description: The app that opens the agents' pull requests.
         type: string
         default: "claude[bot]"
+      browsers:
+        description: Playwright browsers to install so the agent can run end-to-end tests (e.g. "chromium"; empty = none).
+        type: string
+        default: ""
       model:
         type: string
         default: ""
@@ -129,6 +133,46 @@ jobs:
         if: inputs.setup != ''
         run: ${{ inputs.setup }}
 
+      # Optional browsers for end-to-end tests, so the agent runs them before it
+      # pushes instead of learning about each failure from CI one round at a time.
+      # Installing never fails the run: the prompt says whether they are there.
+      - name: Cache browsers
+        if: inputs.browsers != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ inputs.browsers }}-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Install browsers
+        id: browsers
+        if: inputs.browsers != ''
+        continue-on-error: true
+        env:
+          BROWSERS: ${{ inputs.browsers }}
+        run: |
+          if ! [[ "$BROWSERS" =~ ^[a-z0-9\ -]+$ ]]; then
+            echo "::error::browsers must be a space-separated list of Playwright browser names."
+            echo "status=Browsers were not installed (bad input). You cannot run the end-to-end tests here; CI will." >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          # The runner's apt mirrors fail now and then (403 during apt update):
+          # retry, then fall back to the browsers alone, without system packages.
+          for attempt in 1 2 3; do
+            # shellcheck disable=SC2086 # a list of names, split on purpose
+            if npx playwright install --with-deps $BROWSERS; then
+              echo "status=Browsers installed ($BROWSERS). Build the app and run the end-to-end tests before you push; CLAUDE.md names the commands." >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 15))
+          done
+          # shellcheck disable=SC2086
+          if npx playwright install $BROWSERS; then
+            echo "status=Browsers installed without system packages ($BROWSERS). Try the end-to-end tests before you push; if they cannot start, say so in your summary." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "status=Browsers could not be installed on this runner. You cannot run the end-to-end tests here; CI will." >> "$GITHUB_OUTPUT"
+          exit 1
+
       - id: claude
         uses: anthropics/claude-code-action@v1
         with:
@@ -148,6 +192,7 @@ jobs:
 
             ${{ steps.checks.outputs.summary }}
             ${{ steps.sync.outputs.status }}
+            ${{ steps.browsers.outputs.status }}
 
             You are the implementer agent defined in .claude/agents/implementer.md,
             back on your own pull request. Read harness/constitution.md and

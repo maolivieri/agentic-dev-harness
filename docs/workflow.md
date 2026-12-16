@@ -79,6 +79,14 @@ branch. Before the model is called, the workflow:
    code; on a conflict it stops short and the agent reports it instead of
    resolving it.
 
+### End-to-end tests before the push
+
+Without a browser on its runner the agent cannot run the end-to-end suite, so
+CI finds the failures one per fix round. Set `HARNESS_BROWSERS=chromium` and
+the implement and fix runs install it first (cached, retried, falling back to
+the browser without system packages). The prompt tells the agent whether the
+install worked; a failed install never fails the run, and CI stays the judge.
+
 One limit GitHub sets: a label applied to a pull request that is **behind**
 its base runs the workflow file of the old merge. If `agent:fix` does nothing,
 click *Update branch* and apply the label again.

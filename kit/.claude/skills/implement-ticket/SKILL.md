@@ -17,6 +17,9 @@ You are implementing issue `#N`.
    patterns; do not refactor what the ticket does not need.
 5. Run the project's checks (lint, typecheck, tests — see `CLAUDE.md`) until
    they pass. Never skip, delete or weaken a test to get green.
+   If the prompt says browsers are installed and you touched a page or an
+   end-to-end test, build and run the end-to-end suite too, and fix every
+   failure it shows before you push. Do not commit its reports or traces.
 6. Update, in the same branch, when relevant:
    - `harness/domain/` for new terms or rules,
    - an ADR (`write-adr` skill) for a meaningful decision,
