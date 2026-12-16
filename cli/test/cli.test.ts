@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { main, parseAutonomyAnswer } from "../src/cli.mjs";
+import { main, parseAutonomyAnswer, usesPlaywright } from "../src/cli.mjs";
 
 let target: string;
 beforeEach(() => {
@@ -47,5 +47,30 @@ describe("main", () => {
 
   it("rejects an option without a value", async () => {
     expect(await main(["init", target, "--autonomy"], { interactive: false })).toBe(1);
+  });
+});
+
+describe("usesPlaywright", () => {
+  it("finds Playwright in devDependencies", () => {
+    fs.writeFileSync(path.join(target, "package.json"), JSON.stringify({ devDependencies: { "@playwright/test": "^1" } }));
+    expect(usesPlaywright(target)).toBe(true);
+  });
+
+  it("is false without Playwright or without a package.json", () => {
+    expect(usesPlaywright(target)).toBe(false);
+    fs.writeFileSync(path.join(target, "package.json"), JSON.stringify({ devDependencies: { vitest: "^3" } }));
+    expect(usesPlaywright(target)).toBe(false);
+  });
+
+  it("is false for a broken package.json", () => {
+    fs.writeFileSync(path.join(target, "package.json"), "{");
+    expect(usesPlaywright(target)).toBe(false);
+  });
+
+  it("makes init suggest HARNESS_BROWSERS", async () => {
+    fs.writeFileSync(path.join(target, "package.json"), JSON.stringify({ devDependencies: { "@playwright/test": "^1" } }));
+    const log = vi.mocked(console.log);
+    expect(await main(["init", target, "--autonomy", "auto"], { interactive: false })).toBe(0);
+    expect(log.mock.calls.flat().join("\n")).toContain("gh variable set HARNESS_BROWSERS --body chromium");
   });
 });

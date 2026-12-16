@@ -16,6 +16,8 @@
 #
 # Turn cap for the implementer (implement and fix runs): repository variable
 # HARNESS_IMPLEMENT_MAX_TURNS, default 150 — a full feature needs that many.
+# Browsers for end-to-end tests in implement and fix runs: repository variable
+# HARNESS_BROWSERS (e.g. chromium), default none.
 # In every level a human answers open questions, reviews and merges.
 name: agents
 
@@ -69,6 +71,7 @@ jobs:
       issue: ${{ github.event.issue.number }}
       setup: npm ci
       max_turns: ${{ fromJSON(vars.HARNESS_IMPLEMENT_MAX_TURNS || '150') }}
+      browsers: ${{ vars.HARNESS_BROWSERS || '' }}
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -87,6 +90,7 @@ jobs:
       issue: ${{ github.event.issue.number }}
       setup: npm ci
       max_turns: ${{ fromJSON(vars.HARNESS_IMPLEMENT_MAX_TURNS || '150') }}
+      browsers: ${{ vars.HARNESS_BROWSERS || '' }}
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -111,6 +115,7 @@ jobs:
       branch: ${{ github.event.pull_request.head.ref }}
       setup: npm ci
       max_turns: ${{ fromJSON(vars.HARNESS_IMPLEMENT_MAX_TURNS || '150') }}
+      browsers: ${{ vars.HARNESS_BROWSERS || '' }}
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

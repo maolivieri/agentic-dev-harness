@@ -1,4 +1,5 @@
 // @ts-check
+import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { AUTONOMY_LEVELS, DEFAULT_AUTONOMY, DEFAULT_REF, DEFAULT_REPO, init } from "./init.mjs";
@@ -46,6 +47,20 @@ async function askAutonomy() {
     }
   } finally {
     rl.close();
+  }
+}
+
+/**
+ * True when the project's package.json lists Playwright, so the agents should get a browser.
+ * @param {string} target
+ */
+export function usesPlaywright(target) {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(target, "package.json"), "utf8"));
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    return "@playwright/test" in deps || "playwright" in deps;
+  } catch {
+    return false;
   }
 }
 
@@ -100,5 +115,9 @@ Next steps:
   4. Protect the default branch: required CI checks + one human approval.
   Autonomy: ${opts.autonomy ?? DEFAULT_AUTONOMY}. Change it later without reinstalling:
        gh variable set HARNESS_AUTONOMY --body auto`);
+  if (usesPlaywright(target)) {
+    console.log(`  Playwright found: let the agents run the end-to-end tests before they push:
+       gh variable set HARNESS_BROWSERS --body chromium`);
+  }
   return 0;
 }

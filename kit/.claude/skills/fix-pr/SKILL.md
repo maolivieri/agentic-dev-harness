@@ -22,6 +22,9 @@ You are fixing pull request `#P`; its branch is already checked out.
      or it belongs in another ticket, say so in your summary instead.
    - **Human comments** — they win over the reviewer.
 3. Run the project's checks (see `CLAUDE.md`) until they pass.
+   If the prompt says browsers are installed and an end-to-end check failed
+   or you touched a page, build and run the end-to-end suite too, and fix every
+   failure it shows before you push. Do not commit its reports or traces.
 4. Commit with a message that names what was fixed, then `git push`. Never
    force-push or rebase.
 5. Comment on the pull request with `gh pr comment P --body "…"`: one line

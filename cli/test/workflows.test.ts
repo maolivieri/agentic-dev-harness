@@ -148,6 +148,29 @@ describe("agent-fix", () => {
   });
 });
 
+describe.each(["agent-implement", "agent-fix"])("%s browsers", (name) => {
+  const { wf } = load(name);
+  const steps = Object.values(wf.jobs)[0].steps as (Step & { id?: string; name?: string; if?: string; env?: Record<string, string>; "continue-on-error"?: boolean })[];
+  const install = steps.find((s) => s.id === "browsers")!;
+
+  it("installs browsers only when asked, and a failed install never fails the run", () => {
+    expect(install.if).toBe("inputs.browsers != ''");
+    expect(install["continue-on-error"]).toBe(true);
+  });
+
+  it("passes the browser list through env and validates it before use", () => {
+    expect(install.env!.BROWSERS).toBe("${{ inputs.browsers }}");
+    expect(install.run).not.toContain("${{");
+    expect(install.run).toMatch(/=~ \^\[a-z0-9/);
+  });
+
+  it("installs before the agent starts and tells it whether the browsers are there", () => {
+    const at = (pred: (s: Step & { id?: string }) => boolean) => steps.findIndex(pred);
+    expect(at((s) => s.id === "browsers")).toBeLessThan(at((s) => !!s.uses?.startsWith("anthropics/claude-code-action@")));
+    expect(actionStep(wf).with!.prompt).toContain("${{ steps.browsers.outputs.status }}");
+  });
+});
+
 describe("kit caller workflow", () => {
   const text = fs.readFileSync(path.join(ROOT, "kit", ".github", "workflows", "agents.yml"), "utf8");
   const wf = parse(text) as { on: Record<string, unknown>; jobs: Record<string, { if: string; uses: string }> };
@@ -186,6 +209,7 @@ describe("kit caller workflow", () => {
     for (const job of ["implement", "implement-after-refine", "fix"]) {
       const w = (wf.jobs[job] as unknown as { with: Record<string, unknown> }).with;
       expect(w.max_turns).toBe("${{ fromJSON(vars.HARNESS_IMPLEMENT_MAX_TURNS || '150') }}");
+      expect(w.browsers).toBe("${{ vars.HARNESS_BROWSERS || '' }}");
     }
   });
 

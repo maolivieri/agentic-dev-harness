@@ -77,3 +77,4 @@ wrote, so upgrading with `--force` never loses them:
 | --- | --- | --- |
 | `HARNESS_AUTONOMY` | the level chosen at install | `gated`, `auto` or `full` — see [workflow.md](workflow.md#autonomy-levels) |
 | `HARNESS_IMPLEMENT_MAX_TURNS` | `150` | turn cap for implement and fix runs |
+| `HARNESS_BROWSERS` | none | Playwright browsers (e.g. `chromium`) installed for implement and fix runs, so the agent runs the end-to-end tests before it pushes. `init` suggests it when the project uses Playwright |
