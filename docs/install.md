@@ -66,3 +66,14 @@ repository variable `HARNESS_AUTONOMY`.
 
 Nothing calls a model until someone applies an `agent:*` label or opens a pull
 request.
+
+## Settings without a commit
+
+Repository variables (*Settings → Secrets and variables → Actions →
+Variables*, or `gh variable set NAME --body VALUE`) override what `init`
+wrote, so upgrading with `--force` never loses them:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `HARNESS_AUTONOMY` | the level chosen at install | `gated`, `auto` or `full` — see [workflow.md](workflow.md#autonomy-levels) |
+| `HARNESS_IMPLEMENT_MAX_TURNS` | `150` | turn cap for implement and fix runs |

@@ -32,9 +32,13 @@ on:
       max_turns:
         type: number
         default: 80
+      wait_for_checks_minutes:
+        description: How long to wait for running required checks before fixing (0 = don't wait).
+        type: number
+        default: 25
       timeout_minutes:
         type: number
-        default: 45
+        default: 60
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
@@ -69,10 +73,52 @@ jobs:
             exit 1
           fi
 
+      # Fixing while checks still run means fixing blind: wait for the
+      # required checks, then hand the agent what failed.
+      - name: Wait for the required checks
+        id: checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          WAIT_MINUTES: ${{ inputs.wait_for_checks_minutes }}
+        run: |
+          if [ "$WAIT_MINUTES" != "0" ]; then
+            timeout "${WAIT_MINUTES}m" gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --required --watch --interval 20 >/dev/null 2>&1 || true
+          fi
+          failed=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --json name,state,link \
+            --jq '.[] | select(.state == "FAILURE" or .state == "CANCELLED" or .state == "TIMED_OUT") | "- \(.name): \(.link)"' || true)
+          pending=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --json name,state \
+            --jq '[.[] | select(.state == "PENDING" or .state == "IN_PROGRESS" or .state == "QUEUED")] | length' || echo 0)
+          echo "Failed checks:"; echo "${failed:-none}"
+          {
+            echo "summary<<EOF_SUMMARY"
+            if [ -n "$failed" ]; then echo "Failed checks:"; echo "$failed"; else echo "Failed checks: none"; fi
+            echo "Checks still running (including this one): $pending"
+            echo "EOF_SUMMARY"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
+
+      # A pull request that is behind its base runs stale workflows and stale
+      # code. Merge the base in locally; the agent's push carries it.
+      - name: Bring the branch up to date with its base
+        id: sync
+        env:
+          BASE: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge-base --is-ancestor "origin/$BASE" HEAD; then
+            echo "status=The branch is up to date with $BASE." >> "$GITHUB_OUTPUT"
+          elif git merge --no-edit "origin/$BASE" >/dev/null 2>&1; then
+            echo "status=$BASE was merged into the branch locally (not pushed yet). Keep that merge commit and push it with your fixes, even if you change nothing else." >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort
+            echo "status=The branch conflicts with $BASE and was NOT merged. Do not resolve the conflict; say so in your summary." >> "$GITHUB_OUTPUT"
+          fi
 
       - if: inputs.node_version != ''
         uses: actions/setup-node@v4
@@ -100,6 +146,9 @@ jobs:
             PR NUMBER: ${{ inputs.pr }}
             BRANCH: ${{ inputs.branch }} (already checked out)
 
+            ${{ steps.checks.outputs.summary }}
+            ${{ steps.sync.outputs.status }}
+
             You are the implementer agent defined in .claude/agents/implementer.md,
             back on your own pull request. Read harness/constitution.md and
             CLAUDE.md, then follow the fix-pr skill (.claude/skills/fix-pr/SKILL.md).
@@ -118,12 +167,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr }}
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+          OUTCOME: ${{ steps.claude.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           jq -r '[.[] | select(.type == "result")][-1] | "turns: \(.num_turns)  denials: \(.permission_denials // [] | length)",
             (.permission_denials // [] | .[] | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // (.tool_input | tostring))[0:200])")' \
             "$EXECUTION_FILE" || true
-          if [ "${{ steps.claude.outcome }}" != "success" ]; then
+          jq -r '[.[] | select(.type == "result")][-1] | "| \(.num_turns) | \((.duration_ms // 0) / 1000 | floor)s | $\(.total_cost_usd // 0 | . * 100 | round / 100) | \(.permission_denials // [] | length) |"' "$EXECUTION_FILE" \
+            | { echo "### Agent run"; echo; echo "| Turns | Duration | Cost (USD, estimate) | Denied commands |"; echo "| --- | --- | --- | --- |"; cat; } >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$OUTCOME" != "success" ]; then
             last=$(jq -r '[.[] | select(.type == "result")][-1].result // "(no final message)"' "$EXECUTION_FILE" | head -c 6000)
             {
               echo "### The fix run did not finish cleanly"

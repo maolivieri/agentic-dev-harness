@@ -88,6 +88,8 @@ jobs:
           jq -r '[.[] | select(.type == "result")][-1] | "turns: \(.num_turns)  denials: \(.permission_denials // [] | length)",
             (.permission_denials // [] | .[] | "- \(.tool_name): \((.tool_input.command // .tool_input.file_path // (.tool_input | tostring))[0:200])")' \
             "$EXECUTION_FILE" || true
+          jq -r '[.[] | select(.type == "result")][-1] | "| \(.num_turns) | \((.duration_ms // 0) / 1000 | floor)s | $\(.total_cost_usd // 0 | . * 100 | round / 100) | \(.permission_denials // [] | length) |"' "$EXECUTION_FILE" \
+            | { echo "### Agent run"; echo; echo "| Turns | Duration | Cost (USD, estimate) | Denied commands |"; echo "| --- | --- | --- | --- |"; cat; } >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Remove the trigger label
         if: always()

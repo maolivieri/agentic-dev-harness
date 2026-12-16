@@ -111,6 +111,8 @@ jobs:
             | map("- `" + .tool_name + "`: `" + ((.tool_input.command // .tool_input.file_path // (.tool_input | tostring)) | .[0:200]) + "`")
             | join("\n")' "$EXECUTION_FILE")
           echo "Permission denials:"; echo "${denials:-none}"
+          jq -r '[.[] | select(.type == "result")][-1] | "| \(.num_turns) | \((.duration_ms // 0) / 1000 | floor)s | $\(.total_cost_usd // 0 | . * 100 | round / 100) | \(.permission_denials // [] | length) |"' "$EXECUTION_FILE" \
+            | { echo "### Agent run"; echo; echo "| Turns | Duration | Cost (USD, estimate) | Denied commands |"; echo "| --- | --- | --- | --- |"; cat; } >> "$GITHUB_STEP_SUMMARY" || true
           if [ "$opened" != "0" ]; then exit 0; fi
           last=$(jq -r '[.[] | select(.type == "result")][-1].result // "(no final message)"' "$EXECUTION_FILE" | head -c 6000)
           {

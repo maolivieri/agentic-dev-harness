@@ -67,6 +67,25 @@ commit: `gh variable set HARNESS_AUTONOMY --body full`. "Ready" comes from a
 schema-validated answer the refiner returns (`--json-schema`), not from
 parsing its comment.
 
+## Fixing a pull request
+
+`agent:fix` on an agent's pull request starts the implementer on the same
+branch. Before the model is called, the workflow:
+
+1. waits (up to 25 min) for the **required** checks still running, then passes
+   the failed ones, with links, into the prompt — so the agent never fixes
+   while CI is still deciding;
+2. merges the base branch into the branch locally, so the fix runs on current
+   code; on a conflict it stops short and the agent reports it instead of
+   resolving it.
+
+One limit GitHub sets: a label applied to a pull request that is **behind**
+its base runs the workflow file of the old merge. If `agent:fix` does nothing,
+click *Update branch* and apply the label again.
+
+Every run writes turns, duration, estimated cost and denied commands to the
+job summary.
+
 ## What each agent may do
 
 | | Refiner | Implementer | Reviewer |
