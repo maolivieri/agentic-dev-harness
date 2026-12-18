@@ -148,3 +148,25 @@ describe("autonomy", () => {
     expect(fs.readdirSync(target)).toEqual([]);
   });
 });
+
+describe("mergeSettings retired rules", () => {
+  const kit = JSON.stringify({ permissions: { deny: ["Read(./.env)", "Read(./.env.local)"] } });
+
+  it("drops a rule an older kit wrote and keeps the project's own", () => {
+    const existing = JSON.stringify({ permissions: { deny: ["Read(./.env)", "Read(./.env.*)", "Read(/data/**)"] } });
+    const merged = JSON.parse(mergeSettings(existing, kit)!);
+    expect(merged.permissions.deny).toEqual(["Read(./.env)", "Read(/data/**)", "Read(./.env.local)"]);
+  });
+
+  it("reports no change when nothing is retired or added", () => {
+    const existing = JSON.stringify({ permissions: { deny: ["Read(./.env)", "Read(./.env.local)"] } });
+    expect(mergeSettings(existing, kit)).toBeNull();
+  });
+
+  it("lets agents read .env.example but not files with secrets", () => {
+    const deny: string[] = JSON.parse(fs.readFileSync(path.join(KIT_DIR, ".claude/settings.json"), "utf8")).permissions.deny;
+    expect(deny).not.toContain("Read(./.env.*)");
+    expect(deny.some((r) => r.includes(".env.example"))).toBe(false);
+    for (const f of [".env", ".env.local", ".env.production"]) expect(deny).toContain(`Read(./${f})`);
+  });
+});

@@ -33,5 +33,9 @@ You are implementing issue `#N`.
 If something essential is still unclear, do not guess: comment the question on
 the issue and stop without opening a pull request.
 
+Read files with the Read, Glob and Grep tools, never with `cat`, `ls`, `head`
+or `tail`. Run one command per Bash call: a command chained with `&&`, `;` or
+`|` is denied as a whole when any part of it is not allowed.
+
 If a command is denied, do not try variants of it. Finish with a short message
 that says what you needed and why — the workflow posts it on the ticket.
