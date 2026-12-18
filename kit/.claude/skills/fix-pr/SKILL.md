@@ -30,5 +30,9 @@ You are fixing pull request `#P`; its branch is already checked out.
 5. Comment on the pull request with `gh pr comment P --body "…"`: one line
    per finding or failure — fixed (how), or not fixed (why).
 
+Read files with the Read, Glob and Grep tools, never with `cat`, `ls`, `head`
+or `tail`. Run one command per Bash call: a command chained with `&&`, `;` or
+`|` is denied as a whole when any part of it is not allowed.
+
 If a command is denied, do not try variants of it; finish with a message that
 says what you needed.

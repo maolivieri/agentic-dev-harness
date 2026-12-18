@@ -76,7 +76,15 @@ export function patchClaudeMd(existing) {
 }
 
 /**
- * Union of permission rules: keeps every existing rule, adds the kit's.
+ * Rules an older kit wrote that this one takes back. Only these exact strings
+ * are removed; a project's own rules are never touched.
+ * `Read(./.env.*)` also hid `.env.example`, which agents need to read.
+ */
+export const RETIRED_RULES = { allow: [], deny: ["Read(./.env.*)"] };
+
+/**
+ * Union of permission rules: keeps every existing rule, adds the kit's, and
+ * drops only the rules in RETIRED_RULES.
  * @param {string} existingText
  * @param {string} kitText
  * @returns {string | null} the merged JSON, or null when nothing changes
@@ -94,7 +102,11 @@ export function mergeSettings(existingText, kitText) {
   existing.permissions ??= {};
   for (const key of /** @type {const} */ (["allow", "deny"])) {
     /** @type {string[]} */
-    const rules = existing.permissions[key] ?? [];
+    const rules = (existing.permissions[key] ?? []).filter((/** @type {string} */ rule) => {
+      const retired = /** @type {string[]} */ (RETIRED_RULES[key]).includes(rule);
+      if (retired) changed = true;
+      return !retired;
+    });
     for (const rule of kit.permissions?.[key] ?? []) {
       if (!rules.includes(rule)) {
         rules.push(rule);
@@ -163,7 +175,7 @@ export function init(options) {
       if (merged === null) results.push({ file: rel, action: "unchanged" });
       else {
         write(rel, merged);
-        results.push({ file: rel, action: "merged", note: "kit permission rules added" });
+        results.push({ file: rel, action: "merged", note: "kit permission rules merged" });
       }
     } else if (SEED_FILES.has(rel)) {
       results.push({ file: rel, action: "skipped", note: "owned by the project" });
